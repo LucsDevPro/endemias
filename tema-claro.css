@@ -176,3 +176,24 @@ html[data-tema="claro"] .card.card--ouro .card__icon { color: #B88500; }
 .grid-section--recolhivel.is-recolhido .grid-section__chevron { transform: rotate(-45deg); }
 .grid-section--recolhivel.is-recolhido > .grid { display: none; }
 .grid-section--recolhivel .grid-section__label:focus-visible { outline: 2px solid #F8B800; outline-offset: 3px; }
+
+/* Sistemas recolhido: vira um botão em barra, bem diferente dos cards */
+.grid-section--recolhivel.is-recolhido .grid-section__label {
+  position: relative;
+  padding: 0.55rem 1rem 0.55rem 1.1rem;
+  background: linear-gradient(100deg, #002868 0%, #0a4a9e 100%);
+  color: #fff;
+  border-left: 5px solid #F8B800;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  box-shadow: 0 6px 18px -10px rgba(0, 40, 104, 0.6);
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+.grid-section--recolhivel.is-recolhido .grid-section__label::before { display: none; }
+.grid-section--recolhivel.is-recolhido .grid-section__label::after {
+  content: attr(data-hint) " · clique para abrir";
+  position: static; flex: 0 0 auto; width: auto; height: auto; margin-left: auto;
+  background: none; border: 0; transform: none;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #FFD04D;
+}
+.grid-section--recolhivel.is-recolhido .grid-section__label:hover { filter: brightness(1.12); transform: translateY(-2px); }
+.grid-section--recolhivel.is-recolhido .grid-section__chevron { order: 2; margin-left: 0.4rem; }

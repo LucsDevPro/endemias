@@ -4,6 +4,8 @@
   var sec = document.getElementById("secSistemas");
   var btn = document.getElementById("secSistemasBtn");
   if (!sec || !btn) return;
+  var n = sec.querySelectorAll("#gridSistemas .card").length;
+  btn.setAttribute("data-hint", n + " acessos");
   var KEY = "painelEndemiasSistemasAberto";
 
   function aplicar(aberto) {
