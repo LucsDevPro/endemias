@@ -29,7 +29,7 @@
   }
 
   var ZOOM_MAXIMO = 1.9;
-  var LARGURA_MINIMA_CSS = 1000;   // largura útil mínima do layout depois do zoom
+  var LARGURA_MINIMA_CSS = 1350;   // largura útil mínima do layout depois do zoom
   var LARGURA_TELA_PEQUENA = 1100; // abaixo disso: coluna única, rola normal
 
   function cabe() {

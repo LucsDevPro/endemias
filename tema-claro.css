@@ -169,3 +169,10 @@ html[data-tema="claro"] .card.card--ouro .card__icon { color: #B88500; }
   50% { box-shadow: inset 0 0 0 3px #FFE08A, inset 0 0 34px rgba(248, 184, 0, 0.55); }
 }
 @media (prefers-reduced-motion: reduce) { .card.card--ouro { animation: none; } }
+
+/* Seção Sistemas recolhível (começa escondida) */
+.grid-section--recolhivel .grid-section__label { cursor: pointer; user-select: none; display: flex; align-items: center; gap: 0.5rem; }
+.grid-section__chevron { display: inline-block; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform 0.2s ease; opacity: 0.8; }
+.grid-section--recolhivel.is-recolhido .grid-section__chevron { transform: rotate(-45deg); }
+.grid-section--recolhivel.is-recolhido > .grid { display: none; }
+.grid-section--recolhivel .grid-section__label:focus-visible { outline: 2px solid #F8B800; outline-offset: 3px; }
