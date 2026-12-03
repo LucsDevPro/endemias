@@ -37,8 +37,32 @@ var ABA_FERIAS = "Férias";
 var CAB_FERIAS = ["Registrado em", "Servidor", "Matrícula", "Cargo", "Período aquisitivo", "Dias", "Início", "Fim", "Requerimento em", "Chave"];
 var CAB_CIS = ["Registrado em", "CI nº", "Assunto", "Emissor", "Ação", "Chave"];
 
-function doGet() {
+function doGet(e) {
+  var p = (e && e.parameter) || {};
+  // Consulta do site: maior número de CI/folga registrado no ano (para sugerir o próximo).
+  if (p.acao === "ultimo") {
+    var esperado = PropertiesService.getScriptProperties().getProperty("REGISTRO_TOKEN");
+    if (esperado && p.token !== esperado) return json_({ ok: false, erro: "Token inválido" });
+    return json_(ultimoNumero_(Number(p.ano) || new Date().getFullYear()));
+  }
   return json_({ ok: true, servico: "Registro de folgas e CIs" });
+}
+
+// Maior número entre as abas "Folgas" e "CIs" (a numeração é uma só) no ano dado.
+function ultimoNumero_(ano) {
+  var max = 0, larg = 3;
+  [ABA_FOLGAS, ABA_CIS].forEach(function (nome) {
+    var aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nome);
+    if (!aba || aba.getLastRow() < 2) return;
+    aba.getRange(2, 1, aba.getLastRow() - 1, 2).getValues().forEach(function (l) {
+      var a = l[0], y = (a instanceof Date) ? a.getFullYear() : parseInt(String(a).substr(6, 4), 10);
+      if (y !== ano) return;
+      var m = String(l[1]).match(/\d+/); if (!m) return;
+      var n = parseInt(m[0], 10);
+      if (n > max) { max = n; larg = Math.max(3, m[0].length); }
+    });
+  });
+  return { ok: true, ano: ano, ultimo: max, largura: larg };
 }
 
 function doPost(e) {

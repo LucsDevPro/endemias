@@ -866,20 +866,32 @@
     });
   }
   function assinaturaAgentes(ag) { return ag.map(function (a) { return a.nome + "|" + a.datas.join(","); }).join(";"); }
+  // maior número da planilha (todas as pessoas); null = ainda não consultado / indisponível
+  var remoto = null;
+  function pad(n, larg) { var t = String(n); while (t.length < larg) t = "0" + t; return t; }
   function proximaCi() {
-    var h = carregarHistorico(), max = NaN, larg = 3;
-    h.forEach(function (e) { var n = numCi(e.ci); if (!isNaN(n) && (isNaN(max) || n > max)) { max = n; larg = Math.max(3, (String(e.ci).match(/\d+/) || [""])[0].length); } });
+    var h = carregarHistorico(), max = NaN, larg = 3, ano = new Date().getFullYear(), doSite = false;
+    h.forEach(function (e) {
+      if (new Date(e.quando).getFullYear() !== ano) return; // numeração recomeça a cada ano
+      var n = numCi(e.ci); if (!isNaN(n) && (isNaN(max) || n > max)) { max = n; larg = Math.max(3, (String(e.ci).match(/\d+/) || [""])[0].length); }
+    });
+    if (remoto && remoto.ultimo > 0 && (isNaN(max) || remoto.ultimo >= max)) { max = remoto.ultimo; larg = Math.max(3, remoto.largura); doSite = true; }
     if (isNaN(max)) return { ultima: "", proxima: "" };
-    var p = String(max + 1); while (p.length < larg) p = "0" + p;
-    var u = String(max); while (u.length < larg) u = "0" + u;
-    return { ultima: u, proxima: p };
+    return { ultima: pad(max, larg), proxima: pad(max + 1, larg), planilha: doSite };
+  }
+  function consultarPlanilha() {
+    if (!window.Registro || !Registro.ativo()) return;
+    Registro.ultimo(function (r) {
+      if (!r) return; remoto = r; atualizarDicaCi();
+      if (!(dom.ci.value || "").trim()) { var n = proximaCi(); if (n.proxima) { dom.ci.value = n.proxima; renderPreview(); } }
+    });
   }
   function atualizarDicaCi() {
     var d = document.getElementById("fgCiDica"); if (!d) return;
     var n = proximaCi(); d.textContent = "";
     if (!n.proxima) { d.hidden = true; return; }
     d.hidden = false;
-    d.appendChild(document.createTextNode("Última registrada: " + n.ultima + " · "));
+    d.appendChild(document.createTextNode("Última registrada" + (n.planilha ? " (planilha)" : "") + ": " + n.ultima + " · "));
     var b = el("button", "folga-link-btn", "usar " + n.proxima); b.type = "button";
     b.addEventListener("click", function () { dom.ci.value = n.proxima; renderPreview(); });
     d.appendChild(b);
@@ -889,7 +901,13 @@
     var ci = (dom.ci.value || "").trim(), chave = chaveCi(ci);
     var ag = agentesAtuais(), sig = assinaturaAgentes(ag);
     var outro = carregarHistorico().filter(function (e) { return e.chave === chave && (e.tipo !== state.tipoAtual || e.sig !== sig); })[0];
-    if (!outro) return true;
+    if (!outro) {
+      var n = numCi(ci);
+      var meu = carregarHistorico().some(function (e) { return e.chave === chave; });
+      if (remoto && !meu && !isNaN(n) && n <= remoto.ultimo)
+        return window.confirm("A planilha já tem registros até a CI " + pad(remoto.ultimo, remoto.largura) + ". O número " + ci + " pode já ter sido usado por outra pessoa.\n\nGerar mesmo assim?");
+      return true;
+    }
     return window.confirm("A CI " + ci + "/2026 já foi registrada em " + new Date(outro.quando).toLocaleDateString("pt-BR") + " (" + outro.tipo + ", " + outro.agentes.length + " agente(s)).\n\nGerar mesmo assim? (vai ficar como outro registro com o mesmo número)");
   }
   function registrarHistorico(acao) {
@@ -904,6 +922,7 @@
     }
     salvarHistorico(h); atualizarDicaCi();
     if (window.Registro) Registro.enviar({ kind: "folga", quando: new Date().toISOString(), ci: ci, tipo: state.tipoAtual, emissor: rem.setor + " – " + rem.nome, acao: acao, agentes: ag });
+    if (window.Registro) setTimeout(consultarPlanilha, 4000); // atualiza o "último" da planilha
   }
   function datasUnicas(e) {
     var u = {}; e.agentes.forEach(function (a) { a.datas.forEach(function (d) { u[d] = 1; }); });
@@ -1667,7 +1686,7 @@
       var bu = document.getElementById("fgHistBusca"); if (bu) bu.addEventListener("input", renderHistorico);
       var ov = document.getElementById("fgHist"); if (ov) ov.addEventListener("click", function (e) { if (e.target === ov) fecharHistorico(); });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharHistorico(); });
-      atualizarDicaCi();
+      atualizarDicaCi(); consultarPlanilha();
     })();
     dom.exportar.addEventListener("click", exportarLista);
     dom.restaurar.addEventListener("click", restaurarPadrao);

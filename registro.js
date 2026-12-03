@@ -31,8 +31,21 @@
     })();
   }
 
+  // Maior número de CI/folga já registrado na planilha neste ano (todas as pessoas).
+  // cb(numero) em caso de sucesso; cb(null) se estiver sem internet, sem URL ou der erro.
+  function ultimo(cb) {
+    if (!ativo() || !window.fetch) { cb(null); return; }
+    var feito = false, fim = function (v) { if (!feito) { feito = true; cb(v); } };
+    var t = setTimeout(function () { fim(null); }, 6000);
+    fetch(cfg.URL + "?acao=ultimo&ano=" + new Date().getFullYear() + "&token=" + encodeURIComponent(cfg.TOKEN || ""))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(t); fim(j && j.ok && typeof j.ultimo === "number" ? { ultimo: j.ultimo, largura: j.largura || 3 } : null); })
+      .catch(function () { clearTimeout(t); fim(null); });
+  }
+
   window.Registro = {
     ativo: ativo,
+    ultimo: ultimo,
     enviar: function (ev) {
       if (!ativo()) return;
       try { var f = lerFila(); f.push(ev); gravarFila(f); esvaziar(); } catch (e) { /* ignora */ }

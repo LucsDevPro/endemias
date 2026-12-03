@@ -248,3 +248,13 @@ Cada folga e cada CI gerada (docx ou impressão) pode ser registrada numa Planil
 4. Em `registro-config.js`, preencha `URL` e `TOKEN` (o mesmo do passo 2).
 
 Sem `URL`, nada é enviado e o site funciona como antes. Se estiver sem internet, o registro fica numa fila no navegador e é reenviado quando voltar.
+
+### Numeração compartilhada (CI e Folga)
+
+Com o registro ligado, o site pergunta à planilha qual é o maior número de CI/folga registrado **no ano** (abas "Folgas" e "CIs" juntas — a numeração é uma só) e:
+- sugere o próximo ("Última registrada (planilha): 061 · usar 062") e já preenche o campo Número quando ele está vazio;
+- avisa antes de gerar se o número digitado já está dentro do que a planilha registrou e não é uma geração anterior sua.
+
+A numeração recomeça a cada ano (o histórico local também só conta o ano atual). Se a planilha não responder (sem internet), vale o histórico do próprio navegador. Duas pessoas gerando no mesmo instante ainda podem receber o mesmo número; o aviso aparece na geração seguinte.
+
+**Importante:** depois de atualizar o `RegistroFolgas.gs` no Apps Script, crie uma **Nova versão** da implantação (Implantar → Gerenciar implantações → editar → Nova versão), senão o site continua falando com a versão antiga.

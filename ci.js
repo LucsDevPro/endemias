@@ -340,17 +340,30 @@
   // ---------------- histórico de CIs (compartilhado com a Folga) ----------------
   function carregarHist() { try { var h = JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
   function numCi(ci) { var m = String(ci || "").match(/\d+/); return m ? parseInt(m[0], 10) : NaN; }
+  // maior número da planilha (todas as pessoas); null = ainda não consultado / indisponível
+  var remoto = null;
+  function pad(n, larg) { var t = String(n); while (t.length < larg) t = "0" + t; return t; }
   function proximaCi() {
-    var max = NaN, larg = 3;
-    carregarHist().forEach(function (e) { var n = numCi(e.ci); if (!isNaN(n) && (isNaN(max) || n > max)) { max = n; larg = Math.max(3, (String(e.ci).match(/\d+/) || [""])[0].length); } });
+    var max = NaN, larg = 3, ano = new Date().getFullYear(), doSite = false;
+    carregarHist().forEach(function (e) {
+      if (new Date(e.quando).getFullYear() !== ano) return; // numeração recomeça a cada ano
+      var n = numCi(e.ci); if (!isNaN(n) && (isNaN(max) || n > max)) { max = n; larg = Math.max(3, (String(e.ci).match(/\d+/) || [""])[0].length); }
+    });
+    if (remoto && remoto.ultimo > 0 && (isNaN(max) || remoto.ultimo >= max)) { max = remoto.ultimo; larg = Math.max(3, remoto.largura); doSite = true; }
     if (isNaN(max)) return null;
-    var p = String(max + 1), u = String(max); while (p.length < larg) p = "0" + p; while (u.length < larg) u = "0" + u;
-    return { ultima: u, proxima: p };
+    return { ultima: pad(max, larg), proxima: pad(max + 1, larg), planilha: doSite };
+  }
+  function consultarPlanilha() {
+    if (!window.Registro || !Registro.ativo()) return;
+    Registro.ultimo(function (r) {
+      if (!r) return; remoto = r; atualizarDicaCi();
+      if (!(dom.numero.value || "").trim()) { var n = proximaCi(); if (n) { dom.numero.value = n.proxima; renderPreview(); } }
+    });
   }
   function atualizarDicaCi() {
     var d = document.getElementById("fgCiDica"), n = proximaCi(); if (!d) return;
     d.textContent = ""; if (!n) { d.hidden = true; return; }
-    d.hidden = false; d.appendChild(document.createTextNode("Última registrada: " + n.ultima + " · "));
+    d.hidden = false; d.appendChild(document.createTextNode("Última registrada" + (n.planilha ? " (planilha)" : "") + ": " + n.ultima + " · "));
     var b = el("button", "folga-link-btn", "usar " + n.proxima); b.type = "button";
     b.addEventListener("click", function () { dom.numero.value = n.proxima; renderPreview(); });
     d.appendChild(b);
@@ -359,7 +372,13 @@
     var chave = String(numCi(ci)), tipo = "CI – " + (assuntoAtual().assunto || "Texto livre"), c = contexto();
     var sig = Object.keys(state.marcados).sort().map(function (n) { return n + "|" + c.datas.join(","); }).join(";");
     var outro = carregarHist().filter(function (e) { return e.chave === chave && (e.tipo !== tipo || e.sig !== sig); })[0];
-    if (!outro) return true;
+    if (!outro) {
+      var nn = numCi(ci);
+      var meu = carregarHist().some(function (e) { return e.chave === chave; });
+      if (remoto && !meu && !isNaN(nn) && nn <= remoto.ultimo)
+        return window.confirm("A planilha já tem registros até a CI " + pad(remoto.ultimo, remoto.largura) + ". O número " + ci + " pode já ter sido usado por outra pessoa.\n\nGerar mesmo assim?");
+      return true;
+    }
     return window.confirm("A CI " + ci + "/2026 já foi registrada em " + new Date(outro.quando).toLocaleDateString("pt-BR") + " (" + outro.tipo + ").\n\nGerar mesmo assim? (vai ficar como outro registro com o mesmo número)");
   }
   function registrarHist(ci, acao) {
@@ -373,6 +392,7 @@
     try { localStorage.setItem(HIST_KEY, JSON.stringify(h)); } catch (e2) { /* ignora */ }
     atualizarDicaCi();
     if (window.Registro) Registro.enviar({ kind: "ci", quando: new Date().toISOString(), ci: ci, assunto: assuntoTexto(), emissor: rem.setor + " – " + rem.nome, acao: acao });
+    if (window.Registro) setTimeout(consultarPlanilha, 4000); // atualiza o "último" da planilha
   }
 
   // ---------------- microfone: ditado por voz (Web Speech API, nativa do Chrome/Edge) ----------------
@@ -886,7 +906,7 @@
     });
     dom.resumo = dom.resumoSelecao;
     state.funcionarios = carregarFuncionarios(); state.matriculas = carregarMatriculas(); state.remetentes = carregarRemetentes();
-    renderAssuntos(); aplicarCampos(); renderRemetentes(); renderCalendario(); atualizarDicaCi();
+    renderAssuntos(); aplicarCampos(); renderRemetentes(); renderCalendario(); atualizarDicaCi(); consultarPlanilha();
     // destinatários frequentes: um clique preenche o campo "Para" (continua editável)
     Array.prototype.forEach.call(document.querySelectorAll(".ci-para-btn"), function (b) {
       b.addEventListener("click", function () { dom.para.value = b.getAttribute("data-para"); renderPreview(); });
